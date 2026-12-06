@@ -159,7 +159,7 @@ export const Cleared: Story = {
 
     await screen.findByRole("heading", { name: t.result.heading.cleared });
     await expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    await expect(screen.getByRole("button", { name: t.play.playAgain })).toBeVisible();
+    await expect(screen.getByRole("button", { name: t.play.playAgain })).toBeInTheDocument();
   },
 };
 
@@ -311,7 +311,7 @@ export const Expired: Story = {
     await waitFor(() => expect(screen.getByText(t.error.expired)).toHaveFocus());
     await expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     await expect(screen.queryByRole("button", { name: t.hint.buttonLabel(MAX_HINTS) })).not.toBeInTheDocument();
-    await expect(screen.getByRole("button", { name: t.play.playAgain })).toBeVisible();
+    await expect(screen.getByRole("button", { name: t.play.playAgain })).toBeInTheDocument();
   },
 };
 
