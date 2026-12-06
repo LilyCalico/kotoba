@@ -239,6 +239,17 @@ test("Play again で同じ画面のまま次のゲームが始まり、答えを
   await expect(page.getByRole("region", { name: en.result.heading.gave_up })).toHaveCount(0);
 });
 
+test("ヘッダーのワードマークを押すと、同じ言語のスタート画面へ移る", async ({ page }) => {
+  await playWithOnly(page, fredagsmys.id);
+  await page.goto("/ja/play");
+  await enterChat(page, "ja");
+
+  await page.getByRole("banner").getByRole("link", { name: "kotoba" }).click();
+
+  await expect(page).toHaveURL("/ja");
+  await expect(page.getByRole("button", { name: ja.start.skip })).toBeVisible();
+});
+
 test("プールを一巡すると、記録をその単語 1 件に戻す", async ({ page }) => {
   await playWithOnly(page);
   await page.goto("/en/play");
