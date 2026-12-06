@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { fn } from "storybook/test";
+import { expect, fn, screen } from "storybook/test";
 import { Header } from "@/components/game/header";
+import { storyLocale } from "@/lib/i18n/story-locale";
 
 const meta = {
   title: "Game/Header",
@@ -19,7 +20,12 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+/** ワードマークは同じ言語のスタート画面へのリンク。 */
+export const Default: Story = {
+  play: async ({ globals }) => {
+    await expect(screen.getByRole("link", { name: "kotoba" })).toHaveAttribute("href", `/${storyLocale(globals)}`);
+  },
+};
 
 /** ゲームの終了後。Give up ボタンを消し、高さは保つ。 */
 export const Finished: Story = {

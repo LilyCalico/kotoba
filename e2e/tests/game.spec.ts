@@ -157,7 +157,7 @@ test("/ja では単語と読みを見て、質問・ヒント・意味の解答�
   await expect(result.getByText(fredagsmys.word, { exact: true })).toBeVisible();
   await expect(result.getByText(fredagsmys.reading, { exact: true })).toBeVisible();
   await expect(result.getByText(fredagsmys.definition.ja)).toBeVisible();
-  await expect(page.getByRole("link", { name: ja.play.playAgain })).toHaveAttribute("href", "/ja");
+  await expect(page.getByRole("button", { name: ja.play.playAgain })).toBeVisible();
 });
 
 test("誤答のフィードバックのあと、同じ入力欄から再び解答できる", async ({ page }) => {
@@ -202,7 +202,7 @@ test("正解すると結果カードに単語と定義が出て、単語が記�
   await expect(result.getByText(fredagsmys.word, { exact: true })).toBeVisible();
   await expect(result.getByText(fredagsmys.definition.en)).toBeVisible();
   await expect(input(page)).toHaveCount(0);
-  await expect(page.getByRole("link", { name: en.play.playAgain })).toBeVisible();
+  await expect(page.getByRole("button", { name: en.play.playAgain })).toBeVisible();
   expect((await playedWords(page)).at(-1)).toBe(fredagsmys.id);
 });
 
@@ -219,7 +219,7 @@ test("確認ダイアログを経てギブアップすると、結果カード�
   await expect(result.getByText(fredagsmys.definition.en)).toBeVisible();
 });
 
-test("答えを見た単語は、次のゲームで出題されない", async ({ page }) => {
+test("Play again で同じ画面のまま次のゲームが始まり、答えを見た単語は出題されない", async ({ page }) => {
   const [first, second] = ["fredagsmys", "fika"].map(seedWord);
   if (!first || !second) throw new Error("seed の単語が足りない");
   await playWithOnly(page, first.id, second.id);
@@ -230,9 +230,24 @@ test("答えを見た単語は、次のゲームで出題されない", async ({
   const answered = (await playedWords(page)).at(-1);
   const next = answered === first.id ? second : first;
 
-  await page.getByRole("link", { name: en.play.playAgain }).click();
-  await startFromHome(page);
+  await page.getByRole("button", { name: en.play.playAgain }).click();
   await expect(page.getByText(next.teaser.en)).toBeVisible();
+  // Play again を押した操作で、次のゲームの提示を飛ばさない。
+  await expect(input(page)).toHaveCount(0);
+  await expect(page).toHaveURL("/en/play");
+  await enterChat(page);
+  await expect(page.getByRole("region", { name: en.result.heading.gave_up })).toHaveCount(0);
+});
+
+test("ヘッダーのワードマークを押すと、同じ言語のスタート画面へ移る", async ({ page }) => {
+  await playWithOnly(page, fredagsmys.id);
+  await page.goto("/ja/play");
+  await enterChat(page, "ja");
+
+  await page.getByRole("banner").getByRole("link", { name: "kotoba" }).click();
+
+  await expect(page).toHaveURL("/ja");
+  await expect(page.getByRole("button", { name: ja.start.skip })).toBeVisible();
 });
 
 test("プールを一巡すると、記録をその単語 1 件に戻す", async ({ page }) => {
