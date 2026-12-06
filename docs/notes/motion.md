@@ -89,11 +89,11 @@ export const stickerStick = {
 設問の提示では、画面中央に Floating の設問のウィンドウがある。チャットへ移ると、それは消えてヘッダー直下に Pinned の設問のウィンドウが現れる。React から見ると**別のコンポーネントが外れて、別のコンポーネントが付いた**だけだが、両方に同じ `layoutId` を渡すと、Motion が 1 枚のウィンドウが移動・変形したように見せる。
 
 ```tsx
-// 設問の提示（GameScreen）
-<TeaserCard layoutId="teaser" teaser={game.teaser} variant="floating" />
+// 設問の提示（GameRound）
+<TeaserCard layoutId={openingLayoutId(game.gameId)} teaser={game.opening.teaser} variant="floating" />
 
 // チャット（Chat）
-<TeaserCard layoutId="teaser" teaser={state.teaser} variant="pinned" />
+<TeaserCard layoutId={openingLayoutId(gameId)} teaser={state.opening.teaser} variant="pinned" />
 ```
 
 ```tsx
@@ -129,6 +129,19 @@ scale で変形すると、CSS クラスで付けた角丸や影も一緒に引�
 ```
 
 `var(--foreground)` のような CSS 変数も補間できないため、色は値で書く。1.5px の枠は補正の対象にならず、変形の間だけわずかに太さが変わるが、0.4 秒の間なので目立たない。
+
+### 落とし穴 3: 外れた要素の位置を、あとから付いた要素が引き継ぐ
+
+Motion は `layoutId` ごとに最後に外れた要素を覚えていて、同じ `layoutId` の要素があとから付くと、間に別の画面を挟んでいてもその位置から変形させる。Play again で次のゲームを始めると、前のゲームのヘッダー直下にあった設問のウィンドウの位置から、次のゲームの設問のウィンドウが画面中央へ飛んでくる。
+
+`layoutId` にゲームの `gameId` を含め、ゲームごとに別の名前にしている。同じゲームの提示とチャットはつながり、ゲームをまたぐとつながらない。
+
+```tsx
+// components/game/play-screen.tsx
+function openingLayoutId(gameId: string): string {
+  return `opening-${gameId}`;
+}
+```
 
 ## 4. 繰り返す動き: キーフレームと repeat
 

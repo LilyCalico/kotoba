@@ -51,8 +51,13 @@ export const TEASER_DURATION_MS = 3000;
 /** 入力欄の置き場所。skip link の飛び先になる。 */
 const PLAYER_INPUT_ID = "player-input";
 
-/** 最初に見せるカード（設問か単語）の提示と、チャットのそのカードをつなぐ共有レイアウトの名前。 */
-const OPENING_LAYOUT_ID = "opening";
+/**
+ * 最初に見せるカード（設問か単語）の提示と、チャットのそのカードをつなぐ共有レイアウトの名前。
+ * ゲームごとに名前を分け、次のゲームのカードが前のゲームのカードの位置から変形してこないようにする。
+ */
+function openingLayoutId(gameId: string): string {
+  return `opening-${gameId}`;
+}
 
 type PlayAction = GameAction | { type: "started"; start: GameStart };
 
@@ -62,16 +67,24 @@ function resolveStorage(storage: PlayedWordsStorage | null | undefined): PlayedW
 }
 
 /** 最初に見せるカード。単語当ては設問カード、意味当ては単語カード。 */
-function OpeningCard({ opening, variant }: { opening: GameOpening; variant: "floating" | "pinned" }) {
+function OpeningCard({
+  gameId,
+  opening,
+  variant,
+}: {
+  gameId: string;
+  opening: GameOpening;
+  variant: "floating" | "pinned";
+}) {
   return opening.mode === "guess_meaning" ? (
     <WordCard
-      layoutId={OPENING_LAYOUT_ID}
+      layoutId={openingLayoutId(gameId)}
       reading={opening.reading}
       variant={variant}
       word={opening.word}
     />
   ) : (
-    <TeaserCard layoutId={OPENING_LAYOUT_ID} teaser={opening.teaser} variant={variant} />
+    <TeaserCard layoutId={openingLayoutId(gameId)} teaser={opening.teaser} variant={variant} />
   );
 }
 
@@ -213,7 +226,7 @@ function GameRound({
             <h1 className="sr-only">kotoba</h1>
             {game ? (
               <>
-                <OpeningCard opening={game.opening} variant="floating" />
+                <OpeningCard gameId={game.gameId} opening={game.opening} variant="floating" />
                 <p className="sr-only">{t.teaserInstruction}</p>
               </>
             ) : (
@@ -353,7 +366,7 @@ function Chat({
       </motion.div>
       <main className="flex min-h-0 flex-1 flex-col pt-1">
         <div className="shrink-0 px-5">
-          <OpeningCard opening={state.opening} variant="pinned" />
+          <OpeningCard gameId={gameId} opening={state.opening} variant="pinned" />
         </div>
         <div
           // 上端をぼかし、スクロールした要素が上のカードの下へ消えていくように見せる。
