@@ -2,7 +2,6 @@
 
 import type { GameStart, StartGameRequest } from "@kotoba/shared";
 import { motion } from "motion/react";
-import Link from "next/link";
 import { useEffect, useReducer, useRef, useState } from "react";
 
 import { AnswerFeedback } from "@/components/game/answer-feedback";
@@ -19,7 +18,7 @@ import { ResultCard } from "@/components/game/result-card";
 import { TeaserCard } from "@/components/game/teaser-card";
 import { UnsupportedLanguageMessage, VerdictMessage } from "@/components/game/verdict-message";
 import { WordCard } from "@/components/game/word-card";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { createApiGameClient } from "@/lib/game/api-client";
 import { gameModeFor } from "@/lib/game/mode";
@@ -43,7 +42,6 @@ import {
   latestAnnouncement,
   remainingHints,
 } from "@/lib/game/state";
-import { localizedPath } from "@/lib/i18n/locale";
 import { useLocale, useMessages } from "@/lib/i18n/locale-context";
 import type { Messages } from "@/lib/i18n/messages";
 
@@ -90,7 +88,30 @@ export function PlayScreen() {
 }
 
 /**
- * ゲーム 1 周の画面。描画した時点で新しいゲームを始め、画面を離れるとゲームは破棄される。
+ * ゲームの画面。描画した時点で新しいゲームを始め、終了後の Play again で同じ画面のまま次のゲームを始める。
+ * 1 ゲームごとに `GameRound` を作り直すため、前のゲームの状態も、遅れて届いた前のゲームの応答も次のゲームに持ち越さない。
+ * 画面を離れるとゲームは破棄される。
+ */
+export function GameScreen({
+  client,
+  storage,
+}: {
+  client: GameClient;
+  storage?: PlayedWordsStorage | null;
+}) {
+  const [round, setRound] = useState(0);
+  return (
+    <GameRound
+      client={client}
+      key={round}
+      onPlayAgain={() => setRound((count) => count + 1)}
+      storage={storage}
+    />
+  );
+}
+
+/**
+ * ゲーム 1 周の画面。描画した時点で新しいゲームを始める。
  * 最初に見せるカード（単語当ては設問、意味当ては単語）の提示とチャットの 2 状態をとり、
  * 提示は 3 秒で、または Enter / Space / クリックで即座にチャットへ移る。
  *
@@ -99,12 +120,14 @@ export function PlayScreen() {
  * 記録は応答ではなく状態から 1 ゲームにつき 1 回だけ行う。正解の送信中にギブアップすると、どちらの応答も
  * 同じ単語を返すため、応答ごとに記録すると 2 回目で記録済みと判定され、記録が 1 件に戻ってしまう。
  */
-export function GameScreen({
+function GameRound({
   client,
   storage,
+  onPlayAgain,
 }: {
   client: GameClient;
   storage?: PlayedWordsStorage | null;
+  onPlayAgain: () => void;
 }) {
   const locale = useLocale();
   const t = useMessages().play;
@@ -184,7 +207,7 @@ export function GameScreen({
     <div className="flex h-dvh justify-center overflow-hidden">
       <div className="relative flex w-full max-w-[42rem] flex-col">
         {game?.phase === "chat" ? (
-          <Chat client={client} dispatch={dispatch} state={game} />
+          <Chat client={client} dispatch={dispatch} onPlayAgain={onPlayAgain} state={game} />
         ) : (
           <main className="flex flex-1 flex-col items-center justify-center px-5">
             <h1 className="sr-only">kotoba</h1>
@@ -216,17 +239,20 @@ export function GameScreen({
  * 失敗したときは、送信なら入力欄へ、ヒントならヒントボタンへ戻し、そのまま再試行できるようにする。
  * ゲームが見つからないときは案内を積んでゲームを終え、案内へフォーカスを移す。
  * ギブアップの確認中にゲームが終わったら、確認を閉じる。
+ * 終了後はログの末尾に Play again を置き、押すと `onPlayAgain` で次のゲームを始める。
+ * Play again は押すと消えるため、フォーカスは `body` に戻る。次のゲームはページを開いたときと同じく、最初に見せるカードの提示から始まる。
  */
 function Chat({
   state,
   dispatch,
   client,
+  onPlayAgain,
 }: {
   state: GameState;
   dispatch: (action: GameAction) => void;
   client: GameClient;
+  onPlayAgain: () => void;
 }) {
-  const locale = useLocale();
   const messages = useMessages();
   const t = messages.play;
   const [text, setText] = useState("");
@@ -355,12 +381,9 @@ function Chat({
           )}
           {finished && (
             <ChatItem>
-              <Link
-                className={buttonVariants({ size: "lg", className: "mt-4 mr-1" })}
-                href={localizedPath(locale, "/")}
-              >
+              <Button className="mt-4 mr-1" onPress={onPlayAgain} size="lg">
                 {t.playAgain}
-              </Link>
+              </Button>
             </ChatItem>
           )}
         </div>

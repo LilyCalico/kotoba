@@ -39,7 +39,7 @@ export function getSessionStorage(): BootStorage | null {
 }
 
 /**
- * このタブで起動画面を見たか。サイトを開いたときに 1 回だけ見せ、Play again で戻ったときは見せない。
+ * このタブで起動画面を見たか。サイトを開いたときに 1 回だけ見せ、同じタブで開き直したときは見せない。
  * 読めなかったときは見ていないものとして扱う。
  */
 export function hasSeenBoot(storage: BootStorage | null): boolean {
