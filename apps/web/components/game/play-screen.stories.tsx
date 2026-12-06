@@ -159,7 +159,22 @@ export const Cleared: Story = {
 
     await screen.findByRole("heading", { name: t.result.heading.cleared });
     await expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    await expect(screen.getByRole("link", { name: t.play.playAgain })).toHaveAttribute("href", `/${locale}`);
+    await expect(screen.getByRole("button", { name: t.play.playAgain })).toBeVisible();
+  },
+};
+
+/** Play again。同じ画面のまま次のゲームを始め、最初に見せるものの提示からやり直す。 */
+export const PlayAgain: Story = {
+  play: async ({ globals }) => {
+    const locale = storyLocale(globals);
+    const t = messages[locale];
+    await enterChat(locale);
+    await send(locale, answerFor(locale));
+    await userEvent.click(await screen.findByRole("button", { name: t.play.playAgain }));
+
+    await screen.findByText(openingFor(locale));
+    await expect(screen.queryByRole("heading", { name: t.result.heading.cleared })).not.toBeInTheDocument();
+    await expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   },
 };
 
@@ -296,7 +311,7 @@ export const Expired: Story = {
     await waitFor(() => expect(screen.getByText(t.error.expired)).toHaveFocus());
     await expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     await expect(screen.queryByRole("button", { name: t.hint.buttonLabel(MAX_HINTS) })).not.toBeInTheDocument();
-    await expect(screen.getByRole("link", { name: t.play.playAgain })).toHaveAttribute("href", `/${locale}`);
+    await expect(screen.getByRole("button", { name: t.play.playAgain })).toBeVisible();
   },
 };
 
@@ -313,7 +328,7 @@ export const GiveUpExpired: Story = {
 
     await screen.findByText(t.error.expired);
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    await expect(screen.getByRole("link", { name: t.play.playAgain })).toBeInTheDocument();
+    await expect(screen.getByRole("button", { name: t.play.playAgain })).toBeInTheDocument();
   },
 };
 
